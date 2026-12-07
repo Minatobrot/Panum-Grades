@@ -558,7 +558,7 @@
   });
 
   $('force_signout').addEventListener('click', () => {
-    sync.focesignout().then(() => {
+    sync.forcesignout().then(() => {
       entries = [];
       members = {};
       session = null;
