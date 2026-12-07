@@ -40,6 +40,7 @@ body {
   color: var(--text);
   font-family: Roboto, Helvetica, Arial, sans-serif;
   font-size: 14px;
+  scrollbar-color: var(--head-a) var(--bg);
 }
 
 button, input, textarea { font: inherit; color: inherit; }
@@ -120,7 +121,7 @@ html.panum-dark-theme .day.today .rel { color: var(--exam); }
 }
 .entry .bar { width: 4px; flex: none; }
 .entry .body { flex: 1; min-width: 0; padding: 9px 0; }
-.entry .title { font-weight: 600; overflow-wrap: anywhere; }
+.entry .title { font-weight: 600; overflow-wrap: anywhere; font-size: 16px;}
 .entry .meta { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
 .entry .note { font-size: 12px; color: var(--text-soft); margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .entry .kind { font-weight: 600; }

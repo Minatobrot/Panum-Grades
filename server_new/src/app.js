@@ -8,7 +8,7 @@ const roster = require('./roster');
 const { buildIcs } = require('./ics');
 
 const MAX_BODY = 64 * 1024;
-const MAX_DEVICES = 3;
+const MAX_DEVICES = 10;
 const LINK_MINUTES = 5;
 
 const TYPES = {
@@ -327,6 +327,12 @@ function createApp(config) {
     return { ok: true };
   }
 
+  function forceSignout(auth) {
+    db.prepare('DELETE FROM devices WHERE member_id = ?').run(auth.member_id);
+    db.prepare('DELETE FROM link_codes WHERE member_id = ?').run(auth.member_id);
+    return { ok: true };
+  }
+
   function listEntries(auth, url) {
     const since = parseInt(url.searchParams.get('since') || '0', 10) || 0;
     const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND rev > ? ORDER BY rev').all(auth.class_id, since);
@@ -440,6 +446,7 @@ function createApp(config) {
     if (method === 'GET' && api === '/entries') return listEntries(auth, url);
     if (method === 'GET' && api === '/activity') return listActivity(auth, url);
     if (method === 'POST' && api === '/link') return createLink(auth);
+    if (method === 'DELETE' && api === '/link') return forceSignout(auth);
 
     const entryMatch = api.match(/^\/entries\/([A-Za-z0-9-]{8,64})(\/history|\/revert)?$/);
     if (entryMatch) {

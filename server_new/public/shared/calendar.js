@@ -557,6 +557,17 @@
     }, () => showStatus('Löschen auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
   });
 
+  $('force_signout').addEventListener('click', () => {
+    sync.focesignout().then(() => {
+      entries = [];
+      members = {};
+      session = null;
+      showConnection();
+      render();
+    }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  });
+
+
   $('close').addEventListener('click', () => toParent({ panum: 'close' }));
 
   // Die Schulnetz-Seite (Content Script) meldet Theme, Klasse und auf Anfrage die Teilnehmerliste
@@ -603,6 +614,30 @@
           : 'Server nicht erreichbar. Bitte nochmals versuchen.';
     });
   }
+
+
+  $('welcome-code').addEventListener("keydown", (e) => {
+    if ($('welcome-code').value.replace(/\D/g, '').length == 4) {
+      if (e.key == "Backspace") {
+        $('welcome-code').value.replace(" ", "")
+      } else {
+        $('welcome-code').value += " "
+        $('welcome-code').value.replace("  ", " ")
+      }
+    }
+  });
+
+  $('welcome-code').addEventListener("keyup", () => {
+    if ($('welcome-code').value.replace(/\D/g, '').length == 8) {
+      const code = $('welcome-code').value.replace(/\D/g, '');
+      redeemCode(code).then(() => {
+        if (!session) return;
+        $('welcome-code').value = '';
+        showConnection();
+        runSync();
+      });
+    }
+  })
 
   // App auf dem Home-Bildschirm: Zahlencode statt QR-Code
   $('welcome-go').addEventListener('click', () => {
