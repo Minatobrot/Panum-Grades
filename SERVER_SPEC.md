@@ -66,7 +66,7 @@ Gegenmittel im System: Autor und Verlauf bei jedem Eintrag, Rückgängig für al
 
 - Beim Beitritt und beim Einlösen eines Handy-Codes erzeugt der Server ein Token (32 Zufallsbytes, base64url). Gespeichert wird nur `SHA-256(token)`.
 - Jeder weitere Request: `Authorization: Bearer <token>`. Fehlt es: `401 missing_token`. Unbekannt: `401 invalid_token`.
-- Höchstens 3 Geräte pro Mitglied. Beim vierten wird das am längsten unbenutzte gelöscht.
+- Höchstens 10 Geräte pro Mitglied. Beim nächsten wird das am längsten unbenutzte gelöscht.
 - Tokens laufen nicht ab.
 
 ## 3. Datenmodell
@@ -139,6 +139,7 @@ Präfix `/api/v1`. "Token" heisst: `Authorization: Bearer <token>` nötig.
 | POST | `/entries/:id/revert` | ja | frühere Fassung zurückholen |
 | GET | `/activity?since=<id>` | ja | neue Mitglieder und Geräte |
 | POST | `/link` | ja | Einmal-Code fürs Handy |
+| DELETE | `/link` | ja | alle Sessions löschen |
 
 Ausserhalb des Präfix:
 
@@ -208,6 +209,9 @@ Revert: Body `{ "historyId": 7 }`. Schreibt diese Fassung als neue Fassung (`act
 - Beide gelten 5 Minuten und je genau einmal.
 
 `/link/redeem` mit `{ "code": "…" }` nimmt `code` oder `pin` (Leerzeichen werden entfernt) und liefert dieselbe Antwort wie `/join`, das Gerät hat `kind: phone`. Abgelaufen, benutzt oder unbekannt: `403 invalid_code`.
+
+### DELTE /link
+`DELETE` löscht alle Geräte und offene Handy-Codes.
 
 ### GET /ics/<icsToken>.ics
 
