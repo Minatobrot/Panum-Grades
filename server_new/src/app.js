@@ -238,12 +238,13 @@ function createApp(config) {
 
   function sessionOut(token, member, cls, confirmed) {
     return {
+      host: config.publicUrl,
       token: token,
       memberId: member.id,
       alias: member.alias,
       klasse: cls.display,
       confirmed: confirmed,
-      icsUrl: config.publicUrl + '/ics/' + cls.ics_token + '.ics'
+      icsToken: cls.ics_token
     };
   }
 
@@ -310,12 +311,13 @@ function createApp(config) {
 
   function me(auth) {
     return {
+      host: config.publicUrl,
       memberId: auth.member_id,
       alias: auth.alias,
       klasse: auth.display,
       confirmed: roster.confirmedNames(db, auth.class_id).has(auth.name_hash),
       devices: db.prepare('SELECT COUNT(*) AS n FROM devices WHERE member_id = ?').get(auth.member_id).n,
-      icsUrl: config.publicUrl + '/ics/' + auth.ics_token + '.ics'
+      icsToken: auth.ics_token
     };
   }
 
@@ -418,22 +420,28 @@ function createApp(config) {
     return sessionOut(token, member, cls, roster.confirmedNames(db, cls.id).has(member.name_hash));
   }
 
-  function ics(req, token) {
+  function ics(req, ics_token, entry_type) {
     limit('ics:ip:' + clientIp(req), 120, 60);
-    const cls = db.prepare('SELECT * FROM classes WHERE ics_token = ?').get(token);
+    const cls = db.prepare('SELECT * FROM classes WHERE ics_token = ?').get(ics_token);
     if (!cls) throw new HttpError(404, 'not_found');
-    const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND deleted = 0 ORDER BY date, time').all(cls.id);
-    return buildIcs(rows.map(entryOut), 'Klassenkalender ' + cls.display);
+    if (entry_type == "all") {
+      const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND deleted = 0 ORDER BY date, time').all(cls.id);
+      return buildIcs(rows.map(entryOut), 'Klassenkalender ' + cls.display);
+    } else {
+      const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND type = ? AND deleted = 0 ORDER BY date, time').all(cls.id, entry_type);
+      return buildIcs(rows.map(entryOut), 'Klassenkalender ' + cls.display);
+    }
   }
 
   async function route(req, url) {
     const method = req.method;
     const path = url.pathname;
+    console.log(method + ' ' + path);
 
     if (method === 'GET' && path === '/healthz') return { ok: true };
 
-    const icsMatch = path.match(/^\/ics\/([A-Za-z0-9_-]{20,})\.ics$/);
-    if (method === 'GET' && icsMatch) return { raw: ics(req, icsMatch[1]), type: 'text/calendar; charset=utf-8' };
+    const icsMatch = path.match(/^\/ics\/([A-Za-z0-9_-]{20,})\/([a-z]*)\.ics$/);
+    if (method === 'GET' && icsMatch) return { raw: ics(req, icsMatch[1], icsMatch[2]), type: 'text/calendar; charset=utf-8' };
 
     if (method === 'GET' && publicFiles.has(path)) return { raw: publicFiles.get(path).body, type: publicFiles.get(path).type, page: true };
 

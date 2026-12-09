@@ -49,12 +49,13 @@
 
   async function saveSession(result, school) {
     const session = {
+      host: result.host,
       token: result.token,
       memberId: result.memberId,
       alias: result.alias,
       klasse: result.klasse,
       school: school || '',
-      icsUrl: result.icsUrl
+      icsToken: result.icsToken
     };
     await db.setMeta('session', session);
     await db.setMeta('rev', 0);

@@ -146,7 +146,7 @@ Ausserhalb des Präfix:
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/` und Dateien aus `public/` | Handy-Seite, siehe Abschnitt 7 |
-| GET | `/ics/<icsToken>.ics` | .ics-Abo der Klasse, ohne Token, `text/calendar` |
+| GET | `/ics/<icsToken>/<entry_type>.ics` | .ics-Abo der Klasse, ohne User-Token, `text/calendar` |
 | GET | `/healthz` | `{"ok": true}` |
 
 ### POST /join
@@ -163,14 +163,14 @@ Ausserhalb des Präfix:
 Antwort `200`:
 
 ```json
-{ "token": "…", "memberId": 3, "alias": "Lea A.", "klasse": "M3a", "confirmed": true, "icsUrl": "https://calendar.panumic.com/ics/….ics" }
+{ "host": "https://calendar.panumic.com", "token": "…", "memberId": 3, "alias": "Lea A.", "klasse": "M3a", "confirmed": true, "icsToken": "…" }
 ```
 
 `confirmed` sagt, ob der eigene Name bestätigt ist. Ein erneuter Beitritt derselben Person ergibt ein weiteres Gerät und einen `device_added`-Eintrag, ein erster Beitritt `member_joined`.
 
 ### GET /me, DELETE /me
 
-`GET` liefert `memberId`, `alias`, `klasse`, `confirmed`, `devices` (Anzahl), `icsUrl`.
+`GET` liefert `host`, `memberId`, `alias`, `klasse`, `confirmed`, `devices` (Anzahl), `icsToken`.
 
 `DELETE` löscht alle Geräte, die gemeldete Liste, offene Handy-Codes und den Anzeigenamen des Mitglieds. Seine Einträge bleiben der Klasse erhalten und zeigen als Autor "Ehemaliges Mitglied".
 
@@ -216,9 +216,11 @@ Löscht alle Geräte und offene Handy-Codes.
 ### POST /signout
 Löscht den verwendeten Token
 
-### GET /ics/<icsToken>.ics
+### GET /ics/<icsToken>/<entry_type>.ics
 
 Alle nicht gelöschten Einträge der Klasse als iCalendar (`server/src/ics.js`, identisch mit `features/classCalendar/ics.js`). Die URL ist das Geheimnis: wer sie hat, kann den Kalender lesen. Sie ist pro Klasse gleich.
+
+Wenn `entry_type != "all"` nimmt nur Einträge bei denen `entry.type == entry_type`
 
 ## 5. Limits
 

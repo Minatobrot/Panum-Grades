@@ -12,6 +12,7 @@
 
   let entries = [];
   let members = {};
+  /** @type {{ host: string, token: string, memberId: number, alias: string, klasse: string, school: string, icsToken: string}?} */
   let session = null;
   let student = null;
   let school = '';
@@ -487,8 +488,8 @@
 
   // Abo: dieselbe .ics-Adresse in drei Formen (Google, webcal:// für Kalender-Apps, zum Kopieren)
   $('ics-link').addEventListener('click', () => {
-    const webcal = session.icsUrl.replace(/^https?:/, 'webcal:');
-    $('abo-url').value = session.icsUrl;
+    const webcal = session.host.replace(/^https?:/, 'webcal:') + "/ics/" + session.icsToken + "/" + filter + ".ics";
+    $('abo-url').value = session.host + "/ics/" + session.icsToken + "/" + filter + ".ics";
     $('abo-webcal').href = webcal;
     $('abo-google').href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal);
     $('abo-sheet').hidden = false;

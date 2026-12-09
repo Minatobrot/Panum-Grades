@@ -20,6 +20,9 @@
 
 ## 🆕 Änderungen
 
+### 4.0.0
+* ICS-Export kann nun seperat für Prüfungen und Hausaufgaben erfolgen (Breaking)
+
 ### 3.2.0
 * Verbessertes Design
 * Abmeldung auf allen Geräten nun möglich
