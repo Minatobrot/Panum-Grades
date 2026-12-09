@@ -210,8 +210,11 @@ Revert: Body `{ "historyId": 7 }`. Schreibt diese Fassung als neue Fassung (`act
 
 `/link/redeem` mit `{ "code": "…" }` nimmt `code` oder `pin` (Leerzeichen werden entfernt) und liefert dieselbe Antwort wie `/join`, das Gerät hat `kind: phone`. Abgelaufen, benutzt oder unbekannt: `403 invalid_code`.
 
-### DELTE /link
-`DELETE` löscht alle Geräte und offene Handy-Codes.
+### POST /signout_all
+Löscht alle Geräte und offene Handy-Codes.
+
+### POST /signout
+Löscht den verwendeten Token
 
 ### GET /ics/<icsToken>.ics
 

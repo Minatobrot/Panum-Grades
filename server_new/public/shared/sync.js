@@ -185,7 +185,8 @@
     redeem: redeem,
     sync: sync,
     leave: leave,
-    forcesignout: () => withSession((session) => api('DELETE', '/link', null, session.token)),
+    signout: () => withSession((session) => api('POST', '/signout', null, session.token)),
+    forcesignout: () => withSession((session) => api('POST', '/signout_all', null, session.token)),
     link: () => withSession((session) => api('POST', '/link', null, session.token)),
     history: (id) => withSession((session) => api('GET', '/entries/' + id + '/history', null, session.token)),
     revert: (id, historyId) => withSession((session) => api('POST', '/entries/' + id + '/revert', { historyId: historyId }, session.token))

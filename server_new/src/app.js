@@ -122,6 +122,7 @@ function createApp(config) {
     return value;
   }
 
+  /** @returns {{ device_id: number, kind: string, member_id: number, name_hash: string, alias: string, class_id:string display: string, school: string, rev: number, ics_token: string}} */
   function authenticate(req) {
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -333,6 +334,11 @@ function createApp(config) {
     return { ok: true };
   }
 
+  function signout(auth) {
+    db.prepare('DELETE FROM devices WHERE id = ?').run(auth.device_id);
+    return { ok: true };
+  }
+
   function listEntries(auth, url) {
     const since = parseInt(url.searchParams.get('since') || '0', 10) || 0;
     const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND rev > ? ORDER BY rev').all(auth.class_id, since);
@@ -446,7 +452,8 @@ function createApp(config) {
     if (method === 'GET' && api === '/entries') return listEntries(auth, url);
     if (method === 'GET' && api === '/activity') return listActivity(auth, url);
     if (method === 'POST' && api === '/link') return createLink(auth);
-    if (method === 'DELETE' && api === '/link') return forceSignout(auth);
+    if (method === 'POST' && api === '/signout') return signout(auth);
+    if (method === 'POST' && api === '/signout_all') return forceSignout(auth);
 
     const entryMatch = api.match(/^\/entries\/([A-Za-z0-9-]{8,64})(\/history|\/revert)?$/);
     if (entryMatch) {

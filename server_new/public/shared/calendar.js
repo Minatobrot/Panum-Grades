@@ -557,6 +557,16 @@
     }, () => showStatus('Löschen auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
   });
 
+  $('signout').addEventListener('click', () => {
+    sync.signout().then(() => {
+      entries = [];
+      members = {};
+      session = null;
+      showConnection();
+      render();
+    }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  });
+
   $('force_signout').addEventListener('click', () => {
     sync.forcesignout().then(() => {
       entries = [];
