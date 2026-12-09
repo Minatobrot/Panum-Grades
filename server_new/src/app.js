@@ -436,7 +436,6 @@ function createApp(config) {
   async function route(req, url) {
     const method = req.method;
     const path = url.pathname;
-    console.log(method + ' ' + path);
 
     if (method === 'GET' && path === '/healthz') return { ok: true };
 
