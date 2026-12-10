@@ -476,3 +476,8 @@ html:root .pg .pg-result.is-neg { background: var(--pg-neg-bg) !important; }
 html:root .pg .pg-result.is-warn { background: var(--pg-warn-bg) !important; }
 .pg .pg-result-big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
 .pg .pg-result:empty { display: none; }
+
+/* Knöpfe auf Notenseite nicht stapeln */
+td:has(> #einzelpr_btn_0_0) {
+  min-width: 96px;
+}
