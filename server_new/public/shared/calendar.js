@@ -573,9 +573,9 @@
       sync.signout().then(() => {
         entries = [];
         members = {};
-        redeemCode(link.url.match(/^#link=([A-Za-z0-9_-]+)$/)[1])
-        showConnection();
-        render();
+        session = null;
+        window.location.replace(link.url)
+        window.location.reload()
       }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
     }, () => showStatus('Link auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
   });
