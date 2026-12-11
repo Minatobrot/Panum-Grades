@@ -139,7 +139,8 @@ Präfix `/api/v1`. "Token" heisst: `Authorization: Bearer <token>` nötig.
 | POST | `/entries/:id/revert` | ja | frühere Fassung zurückholen |
 | GET | `/activity?since=<id>` | ja | neue Mitglieder und Geräte |
 | POST | `/link` | ja | Einmal-Code fürs Handy |
-| DELETE | `/link` | ja | alle Sessions löschen |
+| POST | `/signout` | ja | Abmelden |
+| POST | `/signout_all` | ja | Überall abmelden |
 
 Ausserhalb des Präfix:
 
