@@ -49,12 +49,13 @@
 
   async function saveSession(result, school) {
     const session = {
+      host: result.host,
       token: result.token,
       memberId: result.memberId,
       alias: result.alias,
       klasse: result.klasse,
       school: school || '',
-      icsUrl: result.icsUrl
+      icsToken: result.icsToken
     };
     await db.setMeta('session', session);
     await db.setMeta('rev', 0);
@@ -185,6 +186,8 @@
     redeem: redeem,
     sync: sync,
     leave: leave,
+    signout: () => withSession((session) => api('POST', '/signout', null, session.token)),
+    forcesignout: () => withSession((session) => api('POST', '/signout_all', null, session.token)),
     link: () => withSession((session) => api('POST', '/link', null, session.token)),
     history: (id) => withSession((session) => api('GET', '/entries/' + id + '/history', null, session.token)),
     revert: (id, historyId) => withSession((session) => api('POST', '/entries/' + id + '/revert', { historyId: historyId }, session.token))

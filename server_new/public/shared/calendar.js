@@ -12,6 +12,7 @@
 
   let entries = [];
   let members = {};
+  /** @type {{ host: string, token: string, memberId: number, alias: string, klasse: string, school: string, icsToken: string}?} */
   let session = null;
   let student = null;
   let school = '';
@@ -487,8 +488,8 @@
 
   // Abo: dieselbe .ics-Adresse in drei Formen (Google, webcal:// für Kalender-Apps, zum Kopieren)
   $('ics-link').addEventListener('click', () => {
-    const webcal = session.icsUrl.replace(/^https?:/, 'webcal:');
-    $('abo-url').value = session.icsUrl;
+    const webcal = session.host.replace(/^https?:/, 'webcal:') + "/ics/" + session.icsToken + "/" + filter + ".ics";
+    $('abo-url').value = session.host + "/ics/" + session.icsToken + "/" + filter + ".ics";
     $('abo-webcal').href = webcal;
     $('abo-google').href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal);
     $('abo-sheet').hidden = false;
@@ -557,6 +558,39 @@
     }, () => showStatus('Löschen auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
   });
 
+  $('signout').addEventListener('click', () => {
+    sync.signout().then(() => {
+      entries = [];
+      members = {};
+      session = null;
+      showConnection();
+      render();
+    }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  });
+
+  $('relog').addEventListener('click', () => {
+    sync.link().then((link) => {
+      sync.signout().then(() => {
+        entries = [];
+        members = {};
+        session = null;
+        window.location.replace(link.url)
+        window.location.reload()
+      }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+    }, () => showStatus('Link auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  });
+
+  $('force_signout').addEventListener('click', () => {
+    sync.forcesignout().then(() => {
+      entries = [];
+      members = {};
+      session = null;
+      showConnection();
+      render();
+    }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  });
+
+
   $('close').addEventListener('click', () => toParent({ panum: 'close' }));
 
   // Die Schulnetz-Seite (Content Script) meldet Theme, Klasse und auf Anfrage die Teilnehmerliste
@@ -603,6 +637,30 @@
           : 'Server nicht erreichbar. Bitte nochmals versuchen.';
     });
   }
+
+
+  $('welcome-code').addEventListener("keydown", (e) => {
+    if ($('welcome-code').value.replace(/\D/g, '').length == 4) {
+      if (e.key == "Backspace") {
+        $('welcome-code').value.replace(" ", "")
+      } else {
+        $('welcome-code').value += " "
+        $('welcome-code').value.replace("  ", " ")
+      }
+    }
+  });
+
+  $('welcome-code').addEventListener("keyup", () => {
+    if ($('welcome-code').value.replace(/\D/g, '').length == 8) {
+      const code = $('welcome-code').value.replace(/\D/g, '');
+      redeemCode(code).then(() => {
+        if (!session) return;
+        $('welcome-code').value = '';
+        showConnection();
+        runSync();
+      });
+    }
+  })
 
   // App auf dem Home-Bildschirm: Zahlencode statt QR-Code
   $('welcome-go').addEventListener('click', () => {

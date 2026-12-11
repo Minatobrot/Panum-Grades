@@ -8,7 +8,14 @@ Der Server sieht nie Noten, Passwörter oder Schulnetz-Sessions. Namen kommen nu
 
 ```sh
 cp .env.example .env
-# in .env setzen: SERVER_SECRET (openssl rand -base64 48) und CADDY_NETWORK
+# CADDY_NETWORK in .env setzen
+read
+if grep -q '^SERVER_SECRET=.' .env; then
+  echo 'SERVER_SECRET is already defined in .env' >&2;
+else
+  sed -i "s/SERVER_SECRET=/SERVER_SECRET=$(openssl rand -hex 48)/" .env;
+fi
+mkdir data; sudo chown -R 1000:1000 data
 docker compose up -d --build
 docker compose logs -f        # erwartet: "Klassenkalender hört auf Port 38417"
 ```
@@ -93,3 +100,24 @@ docker compose up -d --build
 ```
 
 Das Schema legt sich beim Start selbst an (`src/db.js`).
+
+## Dev: Testuser machen
+```bash
+(
+CLASS_SCHOOL="school"
+CLASS_NAME="class"
+CLASS_DISPLAY_NAME="THE class"
+ICS_TOKEN="ics_token_the_classA" # Must be of length 20
+MEMBER_NAME="student"
+CODE="12345678"
+
+CODE_HASH="$(echo -n $CODE | sha256sum | sed 's/  -//')"
+sudo sqlite3 data/calendar.db "
+BEGIN TRANSACTION;
+INSERT INTO "main"."classes" ("id", "school", "name", "display", "rev", "ics_token", "created_at") VALUES ('1', '$CLASS_SCHOOL', '$CLASS_NAME', '$CLASS_DISPLAY_NAME', '1', '$ICS_TOKEN', '');
+INSERT INTO "main"."members" ("id", "class_id", "name_hash", "alias", "created_at") VALUES ('1', '1', '', '$MEMBER_NAME', '');
+INSERT INTO "main"."link_codes" ("code_hash", "member_id", "expires_at") VALUES ('$CODE_HASH', '1', 'never');
+COMMIT;
+"
+)
+```

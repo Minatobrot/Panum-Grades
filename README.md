@@ -20,6 +20,16 @@
 
 ## 🆕 Änderungen
 
+### 4.0.0
+* ICS-Export kann nun seperat für Prüfungen und Hausaufgaben erfolgen (Breaking)
+
+### 3.2.0
+* Verbessertes Design
+* Abmeldung auf allen Geräten nun möglich
+* Login Code automatisch absenden
+* Maximale Geräte auf 10 erhöht
+* Verbesserte Docs
+
 ### 3.1.4
 * Klassenkalender: Schule wird vorerst fest als `ksa` gesetzt, damit Klassen derselben Schule zuverlässig zusammenfinden.
 * Pluspunkte-Button wieder dabei (im Aussehen von 3.0.2), Anzeige in der Tabelle separat schaltbar (Standard: aus), Einführung beim ersten Öffnen.

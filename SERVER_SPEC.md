@@ -66,7 +66,7 @@ Gegenmittel im System: Autor und Verlauf bei jedem Eintrag, Rückgängig für al
 
 - Beim Beitritt und beim Einlösen eines Handy-Codes erzeugt der Server ein Token (32 Zufallsbytes, base64url). Gespeichert wird nur `SHA-256(token)`.
 - Jeder weitere Request: `Authorization: Bearer <token>`. Fehlt es: `401 missing_token`. Unbekannt: `401 invalid_token`.
-- Höchstens 3 Geräte pro Mitglied. Beim vierten wird das am längsten unbenutzte gelöscht.
+- Höchstens 10 Geräte pro Mitglied. Beim nächsten wird das am längsten unbenutzte gelöscht.
 - Tokens laufen nicht ab.
 
 ## 3. Datenmodell
@@ -139,13 +139,15 @@ Präfix `/api/v1`. "Token" heisst: `Authorization: Bearer <token>` nötig.
 | POST | `/entries/:id/revert` | ja | frühere Fassung zurückholen |
 | GET | `/activity?since=<id>` | ja | neue Mitglieder und Geräte |
 | POST | `/link` | ja | Einmal-Code fürs Handy |
+| POST | `/signout` | ja | Abmelden |
+| POST | `/signout_all` | ja | Überall abmelden |
 
 Ausserhalb des Präfix:
 
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/` und Dateien aus `public/` | Handy-Seite, siehe Abschnitt 7 |
-| GET | `/ics/<icsToken>.ics` | .ics-Abo der Klasse, ohne Token, `text/calendar` |
+| GET | `/ics/<icsToken>/<entry_type>.ics` | .ics-Abo der Klasse, ohne User-Token, `text/calendar` |
 | GET | `/healthz` | `{"ok": true}` |
 
 ### POST /join
@@ -162,14 +164,14 @@ Ausserhalb des Präfix:
 Antwort `200`:
 
 ```json
-{ "token": "…", "memberId": 3, "alias": "Lea A.", "klasse": "M3a", "confirmed": true, "icsUrl": "https://calendar.panumic.com/ics/….ics" }
+{ "host": "https://calendar.panumic.com", "token": "…", "memberId": 3, "alias": "Lea A.", "klasse": "M3a", "confirmed": true, "icsToken": "…" }
 ```
 
 `confirmed` sagt, ob der eigene Name bestätigt ist. Ein erneuter Beitritt derselben Person ergibt ein weiteres Gerät und einen `device_added`-Eintrag, ein erster Beitritt `member_joined`.
 
 ### GET /me, DELETE /me
 
-`GET` liefert `memberId`, `alias`, `klasse`, `confirmed`, `devices` (Anzahl), `icsUrl`.
+`GET` liefert `host`, `memberId`, `alias`, `klasse`, `confirmed`, `devices` (Anzahl), `icsToken`.
 
 `DELETE` löscht alle Geräte, die gemeldete Liste, offene Handy-Codes und den Anzeigenamen des Mitglieds. Seine Einträge bleiben der Klasse erhalten und zeigen als Autor "Ehemaliges Mitglied".
 
@@ -209,9 +211,17 @@ Revert: Body `{ "historyId": 7 }`. Schreibt diese Fassung als neue Fassung (`act
 
 `/link/redeem` mit `{ "code": "…" }` nimmt `code` oder `pin` (Leerzeichen werden entfernt) und liefert dieselbe Antwort wie `/join`, das Gerät hat `kind: phone`. Abgelaufen, benutzt oder unbekannt: `403 invalid_code`.
 
-### GET /ics/<icsToken>.ics
+### POST /signout_all
+Löscht alle Geräte und offene Handy-Codes.
+
+### POST /signout
+Löscht den verwendeten Token
+
+### GET /ics/<icsToken>/<entry_type>.ics
 
 Alle nicht gelöschten Einträge der Klasse als iCalendar (`server/src/ics.js`, identisch mit `features/classCalendar/ics.js`). Die URL ist das Geheimnis: wer sie hat, kann den Kalender lesen. Sie ist pro Klasse gleich.
+
+Wenn `entry_type != "all"` nimmt nur Einträge bei denen `entry.type == entry_type`
 
 ## 5. Limits
 

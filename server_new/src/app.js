@@ -8,7 +8,7 @@ const roster = require('./roster');
 const { buildIcs } = require('./ics');
 
 const MAX_BODY = 64 * 1024;
-const MAX_DEVICES = 3;
+const MAX_DEVICES = 10;
 const LINK_MINUTES = 5;
 
 const TYPES = {
@@ -122,6 +122,7 @@ function createApp(config) {
     return value;
   }
 
+  /** @returns {{ device_id: number, kind: string, member_id: number, name_hash: string, alias: string, class_id:string display: string, school: string, rev: number, ics_token: string}} */
   function authenticate(req) {
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -237,12 +238,13 @@ function createApp(config) {
 
   function sessionOut(token, member, cls, confirmed) {
     return {
+      host: config.publicUrl,
       token: token,
       memberId: member.id,
       alias: member.alias,
       klasse: cls.display,
       confirmed: confirmed,
-      icsUrl: config.publicUrl + '/ics/' + cls.ics_token + '.ics'
+      icsToken: cls.ics_token
     };
   }
 
@@ -309,12 +311,13 @@ function createApp(config) {
 
   function me(auth) {
     return {
+      host: config.publicUrl,
       memberId: auth.member_id,
       alias: auth.alias,
       klasse: auth.display,
       confirmed: roster.confirmedNames(db, auth.class_id).has(auth.name_hash),
       devices: db.prepare('SELECT COUNT(*) AS n FROM devices WHERE member_id = ?').get(auth.member_id).n,
-      icsUrl: config.publicUrl + '/ics/' + auth.ics_token + '.ics'
+      icsToken: auth.ics_token
     };
   }
 
@@ -324,6 +327,17 @@ function createApp(config) {
     db.prepare('DELETE FROM roster_votes WHERE member_id = ?').run(auth.member_id);
     db.prepare('DELETE FROM link_codes WHERE member_id = ?').run(auth.member_id);
     db.prepare('UPDATE members SET alias = NULL WHERE id = ?').run(auth.member_id);
+    return { ok: true };
+  }
+
+  function forceSignout(auth) {
+    db.prepare('DELETE FROM devices WHERE member_id = ?').run(auth.member_id);
+    db.prepare('DELETE FROM link_codes WHERE member_id = ?').run(auth.member_id);
+    return { ok: true };
+  }
+
+  function signout(auth) {
+    db.prepare('DELETE FROM devices WHERE id = ?').run(auth.device_id);
     return { ok: true };
   }
 
@@ -406,12 +420,17 @@ function createApp(config) {
     return sessionOut(token, member, cls, roster.confirmedNames(db, cls.id).has(member.name_hash));
   }
 
-  function ics(req, token) {
+  function ics(req, ics_token, entry_type) {
     limit('ics:ip:' + clientIp(req), 120, 60);
-    const cls = db.prepare('SELECT * FROM classes WHERE ics_token = ?').get(token);
+    const cls = db.prepare('SELECT * FROM classes WHERE ics_token = ?').get(ics_token);
     if (!cls) throw new HttpError(404, 'not_found');
-    const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND deleted = 0 ORDER BY date, time').all(cls.id);
-    return buildIcs(rows.map(entryOut), 'Klassenkalender ' + cls.display);
+    if (entry_type == "all") {
+      const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND deleted = 0 ORDER BY date, time').all(cls.id);
+      return buildIcs(rows.map(entryOut), 'Klassenkalender ' + cls.display);
+    } else {
+      const rows = db.prepare('SELECT * FROM entries WHERE class_id = ? AND type = ? AND deleted = 0 ORDER BY date, time').all(cls.id, entry_type);
+      return buildIcs(rows.map(entryOut), 'Klassenkalender ' + cls.display);
+    }
   }
 
   async function route(req, url) {
@@ -420,8 +439,8 @@ function createApp(config) {
 
     if (method === 'GET' && path === '/healthz') return { ok: true };
 
-    const icsMatch = path.match(/^\/ics\/([A-Za-z0-9_-]{20,})\.ics$/);
-    if (method === 'GET' && icsMatch) return { raw: ics(req, icsMatch[1]), type: 'text/calendar; charset=utf-8' };
+    const icsMatch = path.match(/^\/ics\/([A-Za-z0-9_-]{20,})\/([a-z]*)\.ics$/);
+    if (method === 'GET' && icsMatch) return { raw: ics(req, icsMatch[1], icsMatch[2]), type: 'text/calendar; charset=utf-8' };
 
     if (method === 'GET' && publicFiles.has(path)) return { raw: publicFiles.get(path).body, type: publicFiles.get(path).type, page: true };
 
@@ -440,6 +459,8 @@ function createApp(config) {
     if (method === 'GET' && api === '/entries') return listEntries(auth, url);
     if (method === 'GET' && api === '/activity') return listActivity(auth, url);
     if (method === 'POST' && api === '/link') return createLink(auth);
+    if (method === 'POST' && api === '/signout') return signout(auth);
+    if (method === 'POST' && api === '/signout_all') return forceSignout(auth);
 
     const entryMatch = api.match(/^\/entries\/([A-Za-z0-9-]{8,64})(\/history|\/revert)?$/);
     if (entryMatch) {

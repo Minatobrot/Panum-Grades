@@ -58,7 +58,7 @@ test('Beitritt: Token, Klasse wird mit dem zweiten Mitglied bestätigt', async (
   assert.ok(a.json.token.length >= 40);
   assert.strictEqual(a.json.klasse, 'M3a');
   assert.strictEqual(a.json.confirmed, false);
-  assert.match(a.json.icsUrl, /^https:\/\/calendar\.example\/ics\/.+\.ics$/);
+  assert.ok(a.json.icsToken.length == 20);
 
   const b = await s.join(NAMES[1]);
   assert.strictEqual(b.json.confirmed, true);
@@ -246,7 +246,7 @@ test('.ics-Abo: über die geheime Klassen-URL ohne Token, ohne gelöschte Eintr�
   await s.call('PUT', '/api/v1/entries/22222222-2222-4222-8222-222222222222', Object.assign({}, entry, { title: 'Weg' }), a.token);
   await s.call('DELETE', '/api/v1/entries/22222222-2222-4222-8222-222222222222', null, a.token);
 
-  const ics = await s.call('GET', new URL(a.icsUrl).pathname);
+  const ics = await s.call('GET', new URL("https://calendar.example/ics/" + a.icsToken + "/all.ics").pathname);
   assert.strictEqual(ics.status, 200);
   assert.match(ics.headers.get('content-type'), /text\/calendar/);
   assert.match(ics.text, /SUMMARY:Hausaufgabe Deutsch: Kapitel 4 lesen/);
