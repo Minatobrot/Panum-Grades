@@ -43,8 +43,14 @@
     return sha256Hex(school.toLowerCase() + '|' + klasse.toLowerCase() + '|' + clean);
   }
 
-  function getSession() {
-    return db.getMeta('session');
+  async function getSession() {
+    const session = await db.getMeta('session');
+    // Vor 4.0 wurde nur die fertige Abo-Adresse gespeichert
+    const old = session && !session.icsToken && /^(.*)\/ics\/([^/]+)\.ics$/.exec(session.icsUrl || '');
+    if (!old) return session;
+    const migrated = Object.assign({}, session, { host: old[1], icsToken: old[2] });
+    await db.setMeta('session', migrated);
+    return migrated;
   }
 
   async function saveSession(result, school) {
@@ -55,7 +61,8 @@
       alias: result.alias,
       klasse: result.klasse,
       school: school || '',
-      icsToken: result.icsToken
+      icsToken: result.icsToken,
+      icsUrl: result.icsUrl // bleibt, damit ein Zurücksetzen auf 3.x funktioniert
     };
     await db.setMeta('session', session);
     await db.setMeta('rev', 0);
@@ -93,6 +100,17 @@
   async function dropSession() {
     await db.setMeta('session', null);
     await db.setMeta('rev', 0);
+  }
+
+  async function signout(path) {
+    const session = await getSession();
+    if (!session) return;
+    try {
+      await api('POST', path, null, session.token);
+    } catch (error) {
+      if (error.status !== 401 && error.status !== 403) throw error;
+    }
+    await dropSession();
   }
 
   function isDirty(entry) {
@@ -186,8 +204,8 @@
     redeem: redeem,
     sync: sync,
     leave: leave,
-    signout: () => withSession((session) => api('POST', '/signout', null, session.token)),
-    forcesignout: () => withSession((session) => api('POST', '/signout_all', null, session.token)),
+    signout: () => signout('/signout'),
+    forcesignout: () => signout('/signout_all'),
     link: () => withSession((session) => api('POST', '/link', null, session.token)),
     history: (id) => withSession((session) => api('GET', '/entries/' + id + '/history', null, session.token)),
     revert: (id, historyId) => withSession((session) => api('POST', '/entries/' + id + '/revert', { historyId: historyId }, session.token))

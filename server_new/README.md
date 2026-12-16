@@ -102,6 +102,9 @@ docker compose up -d --build
 Das Schema legt sich beim Start selbst an (`src/db.js`).
 
 ## Dev: Testuser machen
+
+**Nie auf dem Live-Server ausführen:** der Code `12345678` läuft nicht ab, bis er eingelöst wird.
+
 ```bash
 (
 CLASS_SCHOOL="school"

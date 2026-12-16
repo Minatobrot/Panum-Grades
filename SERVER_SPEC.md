@@ -221,6 +221,8 @@ Löscht den verwendeten Token
 
 Alle nicht gelöschten Einträge der Klasse als iCalendar (`server/src/ics.js`, identisch mit `features/classCalendar/ics.js`). Die URL ist das Geheimnis: wer sie hat, kann den Kalender lesen. Sie ist pro Klasse gleich.
 
+`/ics/<icsToken>.ics` (vor 4.0) bleibt gültig und entspricht `all`. Aus demselben Grund liefern `/join`, `/link/redeem` und `/me` weiterhin auch `icsUrl`.
+
 Wenn `entry_type != "all"` nimmt nur Einträge bei denen `entry.type == entry_type`
 
 ## 5. Limits

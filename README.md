@@ -2,7 +2,7 @@
 
 > Eine Browser-Erweiterung zur Verbesserung und Optimierung der Noten-Workflows in Schulnetz.
 
-**Aktuelle Version: 3.1.4** · Chrome, Edge, Firefox · [Website](https://minatobrot.github.io/grades/)
+**Aktuelle Version: 4.0.0** · Chrome, Edge, Firefox · [Website](https://minatobrot.github.io/grades/)
 
 ---
 
@@ -21,7 +21,9 @@
 ## 🆕 Änderungen
 
 ### 4.0.0
-* ICS-Export kann nun seperat für Prüfungen und Hausaufgaben erfolgen (Breaking)
+* Kalender-Abo getrennt für Prüfungen und Hausaufgaben möglich (bisherige Abo-Links funktionieren weiter)
+* Abmelden, überall abmelden und neu anmelden im Klassenkalender
+* Kalender-Dateien wieder als normale Dateien statt Verknüpfungen, damit die Extension auch unter Windows aus dem Repository läuft
 
 ### 3.2.0
 * Verbessertes Design

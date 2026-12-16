@@ -354,6 +354,7 @@
     $('phone').hidden = !session;
     $('phone').textContent = standalone ? 'Weiteres Gerät verbinden' : 'Handy verbinden';
     $('ics-link').hidden = !session;
+    $('signout').hidden = $('force_signout').hidden = $('relog').hidden = !session;
     $('welcome').hidden = !(standalone && !session);
 
     $('head-title').textContent = 'Klassenkalender' + (klasse ? ' ' + klasse : '');
@@ -558,38 +559,34 @@
     }, () => showStatus('Löschen auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
   });
 
-  $('signout').addEventListener('click', () => {
-    sync.signout().then(() => {
-      entries = [];
-      members = {};
+  // Abmelden: offene Änderungen noch hochladen, dann Token löschen.
+  // optOut, sonst tritt die Extension beim nächsten Öffnen von selbst wieder bei.
+  function signOut(action) {
+    runSync().then(action).then(() => db.setMeta('optOut', true)).then(() => (standalone ? db.clearEntries() : null)).then(() => {
       session = null;
+      members = {};
+      $('connect').hidden = standalone;
       showConnection();
-      render();
-    }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
-  });
+      return reload();
+    }).catch(() => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  }
+  $('signout').addEventListener('click', () => signOut(sync.signout));
+  $('force_signout').addEventListener('click', () => signOut(sync.forcesignout));
 
+  // Neu anmelden: neues Token für dieses Gerät, ohne die Seite neu zu laden
   $('relog').addEventListener('click', () => {
-    sync.link().then((link) => {
-      sync.signout().then(() => {
-        entries = [];
-        members = {};
-        session = null;
-        window.location.replace(link.url)
-        window.location.reload()
-      }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
-    }, () => showStatus('Link auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+    sync.link()
+      .then((link) => sync.signout().then(() => redeemCode(link.code)))
+      .then(() => sync.getSession())
+      .then((stored) => {
+        session = stored || null;
+        showConnection();
+        // Code nicht eingelöst: abgemeldet, aber nicht still
+        if (!session) return showStatus('Neu anmelden hat nicht geklappt. Verbinde dich nochmals mit der Klasse.', true);
+        return runSync();
+      })
+      .catch(() => showStatus('Neu anmelden hat nicht geklappt. Versuche es mit Internet nochmals.', true));
   });
-
-  $('force_signout').addEventListener('click', () => {
-    sync.forcesignout().then(() => {
-      entries = [];
-      members = {};
-      session = null;
-      showConnection();
-      render();
-    }, () => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
-  });
-
 
   $('close').addEventListener('click', () => toParent({ panum: 'close' }));
 
@@ -639,28 +636,15 @@
   }
 
 
-  $('welcome-code').addEventListener("keydown", (e) => {
-    if ($('welcome-code').value.replace(/\D/g, '').length == 4) {
-      if (e.key == "Backspace") {
-        $('welcome-code').value.replace(" ", "")
-      } else {
-        $('welcome-code').value += " "
-        $('welcome-code').value.replace("  ", " ")
-      }
-    }
+  // Code als "1234 5678" anzeigen und nach der achten Ziffer einmal absenden
+  // (nur beim Erreichen der achten Ziffer, sonst schickt jede weitere Taste denselben Code nochmals)
+  let codeDigits = '';
+  $('welcome-code').addEventListener('input', () => {
+    const before = codeDigits;
+    codeDigits = $('welcome-code').value.replace(/\D/g, '').slice(0, 8);
+    $('welcome-code').value = codeDigits.replace(/^(\d{4})(?=\d)/, '$1 ');
+    if (codeDigits.length === 8 && before.length < 8) $('welcome-go').click();
   });
-
-  $('welcome-code').addEventListener("keyup", () => {
-    if ($('welcome-code').value.replace(/\D/g, '').length == 8) {
-      const code = $('welcome-code').value.replace(/\D/g, '');
-      redeemCode(code).then(() => {
-        if (!session) return;
-        $('welcome-code').value = '';
-        showConnection();
-        runSync();
-      });
-    }
-  })
 
   // App auf dem Home-Bildschirm: Zahlencode statt QR-Code
   $('welcome-go').addEventListener('click', () => {

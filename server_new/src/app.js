@@ -244,7 +244,8 @@ function createApp(config) {
       alias: member.alias,
       klasse: cls.display,
       confirmed: confirmed,
-      icsToken: cls.ics_token
+      icsToken: cls.ics_token,
+      icsUrl: config.publicUrl + '/ics/' + cls.ics_token + '.ics' // für Extension < 4.0
     };
   }
 
@@ -317,7 +318,8 @@ function createApp(config) {
       klasse: auth.display,
       confirmed: roster.confirmedNames(db, auth.class_id).has(auth.name_hash),
       devices: db.prepare('SELECT COUNT(*) AS n FROM devices WHERE member_id = ?').get(auth.member_id).n,
-      icsToken: auth.ics_token
+      icsToken: auth.ics_token,
+      icsUrl: config.publicUrl + '/ics/' + auth.ics_token + '.ics' // für Extension < 4.0
     };
   }
 
@@ -439,8 +441,8 @@ function createApp(config) {
 
     if (method === 'GET' && path === '/healthz') return { ok: true };
 
-    const icsMatch = path.match(/^\/ics\/([A-Za-z0-9_-]{20,})\/([a-z]*)\.ics$/);
-    if (method === 'GET' && icsMatch) return { raw: ics(req, icsMatch[1], icsMatch[2]), type: 'text/calendar; charset=utf-8' };
+    const icsMatch = path.match(/^\/ics\/([A-Za-z0-9_-]{20,})(?:\/(all|exam|homework))?\.ics$/);
+    if (method === 'GET' && icsMatch) return { raw: ics(req, icsMatch[1], icsMatch[2] || 'all'), type: 'text/calendar; charset=utf-8' };
 
     if (method === 'GET' && publicFiles.has(path)) return { raw: publicFiles.get(path).body, type: publicFiles.get(path).type, page: true };
 
