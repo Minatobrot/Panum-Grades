@@ -12,6 +12,7 @@
 
   let entries = [];
   let members = {};
+  /** @type {{ host: string, token: string, memberId: number, alias: string, klasse: string, school: string, icsToken: string}?} */
   let session = null;
   let student = null;
   let school = '';
@@ -353,6 +354,7 @@
     $('phone').hidden = !session;
     $('phone').textContent = standalone ? 'Weiteres Gerät verbinden' : 'Handy verbinden';
     $('ics-link').hidden = !session;
+    $('signout').hidden = $('force_signout').hidden = $('relog').hidden = !session;
     $('welcome').hidden = !(standalone && !session);
 
     $('head-title').textContent = 'Klassenkalender' + (klasse ? ' ' + klasse : '');
@@ -487,8 +489,8 @@
 
   // Abo: dieselbe .ics-Adresse in drei Formen (Google, webcal:// für Kalender-Apps, zum Kopieren)
   $('ics-link').addEventListener('click', () => {
-    const webcal = session.icsUrl.replace(/^https?:/, 'webcal:');
-    $('abo-url').value = session.icsUrl;
+    const webcal = session.host.replace(/^https?:/, 'webcal:') + "/ics/" + session.icsToken + "/" + filter + ".ics";
+    $('abo-url').value = session.host + "/ics/" + session.icsToken + "/" + filter + ".ics";
     $('abo-webcal').href = webcal;
     $('abo-google').href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal);
     $('abo-sheet').hidden = false;
@@ -557,6 +559,35 @@
     }, () => showStatus('Löschen auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
   });
 
+  // Abmelden: offene Änderungen noch hochladen, dann Token löschen.
+  // optOut, sonst tritt die Extension beim nächsten Öffnen von selbst wieder bei.
+  function signOut(action) {
+    runSync().then(action).then(() => db.setMeta('optOut', true)).then(() => (standalone ? db.clearEntries() : null)).then(() => {
+      session = null;
+      members = {};
+      $('connect').hidden = standalone;
+      showConnection();
+      return reload();
+    }).catch(() => showStatus('Abmeldung auf dem Server hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  }
+  $('signout').addEventListener('click', () => signOut(sync.signout));
+  $('force_signout').addEventListener('click', () => signOut(sync.forcesignout));
+
+  // Neu anmelden: neues Token für dieses Gerät, ohne die Seite neu zu laden
+  $('relog').addEventListener('click', () => {
+    sync.link()
+      .then((link) => sync.signout().then(() => redeemCode(link.code)))
+      .then(() => sync.getSession())
+      .then((stored) => {
+        session = stored || null;
+        showConnection();
+        // Code nicht eingelöst: abgemeldet, aber nicht still
+        if (!session) return showStatus('Neu anmelden hat nicht geklappt. Verbinde dich nochmals mit der Klasse.', true);
+        return runSync();
+      })
+      .catch(() => showStatus('Neu anmelden hat nicht geklappt. Versuche es mit Internet nochmals.', true));
+  });
+
   $('close').addEventListener('click', () => toParent({ panum: 'close' }));
 
   // Die Schulnetz-Seite (Content Script) meldet Theme, Klasse und auf Anfrage die Teilnehmerliste
@@ -603,6 +634,17 @@
           : 'Server nicht erreichbar. Bitte nochmals versuchen.';
     });
   }
+
+
+  // Code als "1234 5678" anzeigen und nach der achten Ziffer einmal absenden
+  // (nur beim Erreichen der achten Ziffer, sonst schickt jede weitere Taste denselben Code nochmals)
+  let codeDigits = '';
+  $('welcome-code').addEventListener('input', () => {
+    const before = codeDigits;
+    codeDigits = $('welcome-code').value.replace(/\D/g, '').slice(0, 8);
+    $('welcome-code').value = codeDigits.replace(/^(\d{4})(?=\d)/, '$1 ');
+    if (codeDigits.length === 8 && before.length < 8) $('welcome-go').click();
+  });
 
   // App auf dem Home-Bildschirm: Zahlencode statt QR-Code
   $('welcome-go').addEventListener('click', () => {
